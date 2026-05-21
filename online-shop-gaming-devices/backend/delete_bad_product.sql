@@ -1,0 +1,1 @@
+DELETE FROM "Product" WHERE id = '208b160a-b56b-46bf-9d26-24fa4e313092';

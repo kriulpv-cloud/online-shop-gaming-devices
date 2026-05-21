@@ -1,0 +1,108 @@
+// Prisma Schema для онлайн-магазина игровых девайсов
+// Автор: А.С. Испирян
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Перечисление ролей пользователей
+enum UserRole {
+  CLIENT
+  ADMIN
+  MANAGER
+  SALES_MANAGER
+  CONTENT_MANAGER
+}
+
+// Перечисление статусов заказов
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+// Модель пользователя
+model User {
+  id               Int               @id @default(autoincrement())
+  email            String            @unique
+  password         String
+  name             String
+  role             UserRole          @default(CLIENT)
+  isActive         Boolean           @default(true)
+  phone            String            @default("")
+  address          String            @default("")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  lastActiveAt     DateTime          @default(now())
+  twoFactorAuth    Boolean           @default(false)
+  avatar           String            @default("")
+  favoriteProducts FavoriteProduct[]
+  orders           Order[]
+}
+
+// Модель товара
+model Product {
+  id               String            @id @default(uuid())
+  name             String
+  description      String
+  price            Float
+  category         String
+  stock            Int
+  specifications   Json
+  images           String[]
+  createdAt        DateTime          @default(now())
+  createdBy        Json
+  rating           Int               @default(0)
+  favoriteProducts FavoriteProduct[]
+  orderItems       OrderItem[]
+}
+
+// Модель избранных товаров
+model FavoriteProduct {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId])
+}
+
+// Модель заказа
+model Order {
+  id        Int         @id @default(autoincrement())
+  userId    Int
+  status    OrderStatus @default(PENDING)
+  total     Float
+  address   String
+  comment   String?
+  name      String
+  email     String
+  phone     String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  items     OrderItem[]
+  user      User        @relation(fields: [userId], references: [id])
+}
+
+// Модель элемента заказа
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  productId String
+  quantity  Int
+  price     Float
+  order     Order   @relation(fields: [orderId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+}
